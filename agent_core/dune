@@ -1,0 +1,8 @@
+(include_subdirs unqualified)
+
+(library
+ (name agent_core)
+ (public_name agent_core)
+ (libraries core core_unix core_unix.time_float_unix eio eio.unix yojson)
+ (preprocess
+  (pps ppx_jane)))

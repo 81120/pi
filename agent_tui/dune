@@ -1,0 +1,7 @@
+(library
+ (name agent_tui)
+ (public_name agent_tui)
+ (wrapped false)
+ (libraries core eio eio.unix cstruct mtime uucp uuseg unix)
+ (preprocess
+  (pps ppx_jane)))

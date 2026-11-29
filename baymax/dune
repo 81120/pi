@@ -1,0 +1,19 @@
+(include_subdirs unqualified)
+
+(library
+ (name baymax)
+ (public_name baymax)
+ (libraries
+  core
+  eio
+  eio_main
+  agent_core
+  agent_llm
+  agent_tui
+  cohttp-eio
+  tls-eio
+  ca-certs
+  mirage-crypto-rng.unix
+  uri)
+ (preprocess
+  (pps ppx_jane)))

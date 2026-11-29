@@ -1,0 +1,5 @@
+(test
+ (name test_tui)
+ (libraries core agent_tui alcotest unix eio eio_main)
+ (preprocess
+  (pps ppx_jane)))

@@ -1,0 +1,5 @@
+(test
+ (name test_baymax)
+ (libraries core baymax agent_core agent_tui eio eio_main alcotest)
+ (preprocess
+  (pps ppx_jane)))

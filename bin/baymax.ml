@@ -1,0 +1,1 @@
+let () = Baymax.App.run ()

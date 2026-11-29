@@ -1,0 +1,16 @@
+(library
+ (name agent_llm)
+ (public_name agent_llm)
+ (libraries
+  agent_core
+  core
+  eio
+  eio.unix
+  yojson
+  cohttp-eio
+  tls-eio
+  ca-certs
+  mirage-crypto-rng.unix
+  uri)
+ (preprocess
+  (pps ppx_jane)))

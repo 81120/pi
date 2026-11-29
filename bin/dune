@@ -1,0 +1,6 @@
+(executable
+ (name baymax)
+ (modules baymax)
+ (libraries baymax)
+ (preprocess
+  (pps ppx_jane)))

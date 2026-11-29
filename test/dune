@@ -1,0 +1,5 @@
+(test
+ (name test_agent)
+ (libraries core agent_core agent_llm alcotest eio_main)
+ (preprocess
+  (pps ppx_jane)))
