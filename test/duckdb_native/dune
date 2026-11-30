@@ -1,0 +1,10 @@
+(executable
+ (name test_duckdb)
+ (libraries core duckdb)
+ (preprocess
+  (pps ppx_jane)))
+
+(rule
+ (alias runtest)
+ (action
+  (run ./test_duckdb.exe)))

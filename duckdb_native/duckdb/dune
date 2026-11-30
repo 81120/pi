@@ -1,0 +1,13 @@
+(library
+ (name duckdb)
+ (wrapped false)
+ (libraries core)
+ (preprocess
+  (pps ppx_jane))
+ (foreign_stubs
+  (language c)
+  (names duckdb_stubs)
+  (flags
+   (:standard -I%{env:DUCKDB_PREFIX=/opt/homebrew/opt/duckdb}/include)))
+ (c_library_flags
+  (-L%{env:DUCKDB_PREFIX=/opt/homebrew/opt/duckdb}/lib -lduckdb)))

@@ -6,7 +6,7 @@ change.
 
 ## Packages
 
-Five dune packages (declared in `dune-project`), one directory each:
+Six dune packages (declared in `dune-project`), one directory each:
 
 ```
 agent_core/   fundamental agent building: Types, Agent (loop + state),
@@ -25,6 +25,10 @@ mlx_native/   OCaml native binding to Apple MLX + local Qwen3 models:
               Mlx (C++ shim + binding), Hub (HF snapshot lookup/download),
               Tokenizer (BPE), Qwen (transformer + embed/rerank/generate);
               Apple Silicon only, MLX 0.32.5+ via Homebrew (`MLX_PREFIX`)
+duckdb_native/ OCaml binding to the DuckDB C API (user-facing surface
+              only): Duckdb (database/connection/statement/result over
+              the modern non-deprecated DuckDB 2.x API); DuckDB 2.0+
+              via Homebrew (`DUCKDB_PREFIX`)
 bin/          executables: baymax.ml is only a bootstrap entry calling
               Baymax.App.run; qwen.ml is the mlx_native CLI
 ```
@@ -39,12 +43,19 @@ bin/          executables: baymax.ml is only a bootstrap entry calling
   includes stay confined to `mlx_native/mlx/mlx_shim.cpp` — OCaml code
   only uses the `Mlx` module. Runtime dependencies stay pure OCaml/C++
   (no Python, no Rust). See `mlx_native/README.md`.
+- `duckdb_native` ships one unwrapped library (`Duckdb`); all DuckDB C
+  calls stay confined to `duckdb_native/duckdb/duckdb_stubs.c` — OCaml
+  code only uses the `Duckdb` module. It binds only the modern
+  non-deprecated DuckDB 2.x C API (chunk/vector + value interfaces);
+  deprecated per-cell accessors are never used. See
+  `duckdb_native/README.md`.
 
 ## Commands
 
 ```sh
 dune build            # compile
-dune runtest          # all suites (agent + agent_tui + baymax + mlx_native)
+dune runtest          # all suites (agent + agent_tui + baymax + mlx_native
+                      # + duckdb_native)
 dune fmt              # MUST be clean before finishing; profile = janestreet
 dune exec bin/baymax.exe   # the app (needs a TTY)
 dune exec bin/qwen.exe     # the mlx_native CLI (Apple Silicon + MLX)
@@ -151,6 +162,9 @@ AgentMessage[] ──transform_context──▶ AgentMessage[]
   reference, unit, hub, quant, batch, generate, smoke) as plain `runtest`
   executables; model-dependent tests skip automatically when checkpoints
   are not cached locally.
+- duckdb_native regression suite lives in `test/duckdb_native/` as a
+  plain `runtest` executable; it runs entirely in-memory except for one
+  temp-file database round-trip and needs a local DuckDB install.
 - Agent tests use the `Scripted` provider (deterministic `stream_fn`) —
   never hit the network in tests.
 - TUI tests use `Virtual_terminal` / component `render` against

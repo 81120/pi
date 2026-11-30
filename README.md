@@ -18,9 +18,12 @@ It is a small, readable agent runtime rather than a full product:
 - filesystem/shell tools (`read_file`, `write_file`, `bash`)
 - `mlx_native`: an OCaml binding to Apple MLX with local Qwen3 models —
   embeddings, reranking, and generation fully on-device (Apple Silicon)
+- `duckdb_native`: an OCaml binding to the DuckDB C API (user-facing
+  surface) — in-memory or file-backed SQL with typed values, prepared
+  statements, and eager materialized results
 - 108 tests: 15 agent-runtime, 83 TUI, and 10 baymax tests, plus the
   `mlx_native` regression suites (tokenizer reference 45/45, hub, 4-bit,
-  batch, generate)
+  batch, generate) and the `duckdb_native` regression suite
 - `Core` throughout, with Eio for I/O and concurrency
 
 ## Quick start
@@ -53,7 +56,7 @@ dune exec bin/qwen.exe       # mlx_native CLI: local Qwen3 embed/rerank/generate
 ```
 .
 ├── .ocamlformat          # profile = janestreet
-├── dune-project          # five dune packages: agent_core, agent_llm, agent_tui, baymax, mlx_native
+├── dune-project          # six dune packages: agent_core, agent_llm, agent_tui, baymax, mlx_native, duckdb_native
 ├── agent_core/           # fundamental agent building blocks
 │   ├── dune              # include_subdirs unqualified pulls in builtin_tool/
 │   ├── types.ml          # transcript, tools, stream protocol, events
@@ -103,6 +106,9 @@ dune exec bin/qwen.exe       # mlx_native CLI: local Qwen3 embed/rerank/generate
 │   ├── tokenizer/        # GPT-2-style BPE tokenizer (HF tokenizer.json compatible)
 │   ├── qwen/             # Qwen3 transformer core + embed/rerank/generate tasks
 │   └── README.md         # details, CLI usage, environment variables
+├── duckdb_native/        # OCaml binding to the DuckDB C API (user-facing surface)
+│   └── duckdb/           # Duckdb module: database/connection/statement/result
+│                         # + duckdb_stubs.c (the only file calling DuckDB C)
 ├── bin/
 │   ├── baymax.ml         # bootstrap entry: starts Baymax.App.run
 │   └── qwen.ml           # CLI for the mlx_native Qwen3 tasks (embed/rerank/generate)
@@ -110,7 +116,8 @@ dune exec bin/qwen.exe       # mlx_native CLI: local Qwen3 embed/rerank/generate
     ├── test_agent.ml     # Alcotest suite (15 tests)
     ├── baymax/test_baymax.ml  # Alcotest suite for the baymax package (10 tests)
     ├── agent_tui/test_tui.ml   # Alcotest suite for the agent_tui package (83 tests)
-    └── mlx_native/       # mlx_native regression suites (tokenizer reference, quant, batch, generate, ...)
+    ├── mlx_native/       # mlx_native regression suites (tokenizer reference, quant, batch, generate, ...)
+    └── duckdb_native/    # duckdb_native regression suite (values, prepared statements, lifecycle, file DB)
 ```
 
 ## agent_tui
@@ -263,6 +270,26 @@ Prerequisites: Apple Silicon, MLX 0.32.5+ installed via Homebrew
 exposes embed/rerank/generate/demo; weights resolve from the local HF cache
 or download on first use. Details, flags, and environment variables are in
 [`mlx_native/README.md`](mlx_native/README.md).
+
+## duckdb_native
+
+`duckdb_native/` is a thin OCaml binding to the DuckDB C API, covering the
+user-facing surface only: databases (in-memory or file), connections,
+one-shot queries, prepared statements with binding, and eagerly
+materialized results. It ships one unwrapped library, `Duckdb`.
+
+- typed values: `Null`, `Bool`, `Int` (all int-family widths), `Float`
+  (DOUBLE), `Text` (VARCHAR), `Blob` (BLOB)
+- fallback types (DATE, TIMESTAMP/TZ, TIME, INTERVAL, DECIMAL, HUGEINT,
+  UUID, ENUM) come back as `Text` via DuckDB's own varchar rendering
+- unsupported nested types (LIST, STRUCT, MAP, ARRAY, UNION, ...) raise
+  `Duckdb.Error` advising a SQL `CAST` to VARCHAR
+- prepared statements: `prepare` / `bind` / `execute` / `clear_bindings`,
+  with `rows_changed` for DML results
+
+Prerequisites: DuckDB 2.0+ installed via Homebrew (`DUCKDB_PREFIX`,
+default `/opt/homebrew/opt/duckdb`). Usage examples and the type-mapping
+table are in [`duckdb_native/README.md`](duckdb_native/README.md).
 
 ## The mental model
 
@@ -576,7 +603,8 @@ The project is intentionally idiomatic Jane Street OCaml:
 - `.ocamlformat` pins `profile = janestreet`; run `dune fmt` before committing
 
 Dependencies (plus a recent OCaml/dune toolchain; `mlx_native` additionally
-needs Apple Silicon + MLX 0.32.5+ via Homebrew):
+needs Apple Silicon + MLX 0.32.5+ via Homebrew, and `duckdb_native` needs
+DuckDB 2.0+ via Homebrew):
 
 ```sh
 opam install core core_unix eio eio_main cohttp-eio tls-eio ca-certs \

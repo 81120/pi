@@ -23,3 +23,9 @@
  (synopsis "OCaml native binding to Apple MLX with Qwen3 embedding/reranker models")
  (allow_empty)
  (depends ocaml core yojson uucp uunf uutf))
+
+(package
+ (name duckdb_native)
+ (synopsis "OCaml binding to the DuckDB C API, user-facing surface")
+ (allow_empty)
+ (depends ocaml core))
