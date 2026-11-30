@@ -4,3 +4,8 @@
  (libraries baymax)
  (preprocess
   (pps ppx_jane)))
+
+(executable
+ (name qwen)
+ (modules qwen)
+ (libraries core yojson qwen))

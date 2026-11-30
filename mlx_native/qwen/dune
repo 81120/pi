@@ -1,0 +1,5 @@
+(library
+ (name qwen)
+ (libraries core yojson hub tokenizer mlx)
+ (preprocess
+  (pps ppx_jane)))

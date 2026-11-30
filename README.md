@@ -16,7 +16,11 @@ It is a small, readable agent runtime rather than a full product:
 - a stateful `Agent` wrapper with event subscription, queueing, and cooperative abort
 - an OpenAI-compatible streaming provider
 - filesystem/shell tools (`read_file`, `write_file`, `bash`)
-- 108 tests: 15 agent-runtime, 83 TUI, and 10 baymax tests
+- `mlx_native`: an OCaml binding to Apple MLX with local Qwen3 models —
+  embeddings, reranking, and generation fully on-device (Apple Silicon)
+- 108 tests: 15 agent-runtime, 83 TUI, and 10 baymax tests, plus the
+  `mlx_native` regression suites (tokenizer reference 45/45, hub, 4-bit,
+  batch, generate)
 - `Core` throughout, with Eio for I/O and concurrency
 
 ## Quick start
@@ -41,6 +45,7 @@ dune build
 dune runtest
 dune fmt          # janestreet ocamlformat profile
 dune exec bin/baymax.exe     # full-screen personal agent chat (needs a TTY)
+dune exec bin/qwen.exe       # mlx_native CLI: local Qwen3 embed/rerank/generate
 ```
 
 ## Project layout
@@ -48,7 +53,7 @@ dune exec bin/baymax.exe     # full-screen personal agent chat (needs a TTY)
 ```
 .
 ├── .ocamlformat          # profile = janestreet
-├── dune-project          # four dune packages: agent_core, agent_llm, agent_tui, baymax
+├── dune-project          # five dune packages: agent_core, agent_llm, agent_tui, baymax, mlx_native
 ├── agent_core/           # fundamental agent building blocks
 │   ├── dune              # include_subdirs unqualified pulls in builtin_tool/
 │   ├── types.ml          # transcript, tools, stream protocol, events
@@ -92,12 +97,20 @@ dune exec bin/baymax.exe     # full-screen personal agent chat (needs a TTY)
 │   ├── app.ml            # composition root: components, layout, run loop
 │   └── tool/             # app-level tools
 │       └── web_search.ml # Tavily web search (registered when a key is set)
+├── mlx_native/           # OCaml binding to Apple MLX + local Qwen3 models
+│   ├── mlx/              # MLX C++ shim (the only file including MLX headers) + binding
+│   ├── hub/              # Hugging Face snapshot lookup/download
+│   ├── tokenizer/        # GPT-2-style BPE tokenizer (HF tokenizer.json compatible)
+│   ├── qwen/             # Qwen3 transformer core + embed/rerank/generate tasks
+│   └── README.md         # details, CLI usage, environment variables
 ├── bin/
-│   └── baymax.ml         # bootstrap entry: starts Baymax.App.run
+│   ├── baymax.ml         # bootstrap entry: starts Baymax.App.run
+│   └── qwen.ml           # CLI for the mlx_native Qwen3 tasks (embed/rerank/generate)
 └── test/
     ├── test_agent.ml     # Alcotest suite (15 tests)
     ├── baymax/test_baymax.ml  # Alcotest suite for the baymax package (10 tests)
-    └── agent_tui/test_tui.ml   # Alcotest suite for the agent_tui package (83 tests)
+    ├── agent_tui/test_tui.ml   # Alcotest suite for the agent_tui package (83 tests)
+    └── mlx_native/       # mlx_native regression suites (tokenizer reference, quant, batch, generate, ...)
 ```
 
 ## agent_tui
@@ -222,6 +235,34 @@ Differences from the TypeScript original, by design:
   code units;
 - no kitty images yet (mouse wheel scrolling is supported; click handling
   is not).
+
+## mlx_native
+
+`mlx_native/` is a self-contained local-model stack: an OCaml binding to
+Apple [MLX](https://github.com/ml-explore/mlx) plus the Qwen3 model family
+running fully on-device via Metal — no Python and no Rust at runtime, just
+OCaml and C++. It ships four unwrapped libraries:
+
+- **`Mlx`** — arrays with custom ops bridging to `mx::array` (bf16/fp32/fp16,
+  matmul, softmax, RMSNorm, RoPE, SDPA, safetensors I/O, 4-bit
+  quantized matmul). All MLX C++ includes are confined to
+  `mlx_native/mlx/mlx_shim.cpp`; OCaml code only uses the `Mlx` module.
+- **`Tokenizer`** — GPT-2-style BPE with byte-level fallback, NFC
+  normalization, HF `tokenizer.json` compatible (verified 45/45 against a
+  Python-generated reference suite).
+- **`Hub`** — Hugging Face snapshot lookup/download into `~/.cache/mlx-native`.
+- **`Qwen`** — the Qwen3 dense transformer (GQA with q/k norms, pre-norm
+  RMSNorm, RoPE, SwiGLU) with three tasks: `embed`/`embed_batch`
+  (Qwen3-Embedding-0.6B, last-token pooling), `rerank`/`rerank_batch`
+  (Qwen3-Reranker-0.6B), and `generate` (Qwen3-0.6B with KV cache, greedy or
+  top-k/top-p sampling, streaming). 4-bit DWQ checkpoints are supported via
+  `--4bit`.
+
+Prerequisites: Apple Silicon, MLX 0.32.5+ installed via Homebrew
+(`MLX_PREFIX`, default `/opt/homebrew`). The `dune exec bin/qwen.exe` CLI
+exposes embed/rerank/generate/demo; weights resolve from the local HF cache
+or download on first use. Details, flags, and environment variables are in
+[`mlx_native/README.md`](mlx_native/README.md).
 
 ## The mental model
 
@@ -534,11 +575,13 @@ The project is intentionally idiomatic Jane Street OCaml:
   forks fibers only for parallel tool calls
 - `.ocamlformat` pins `profile = janestreet`; run `dune fmt` before committing
 
-Dependencies (plus a recent OCaml/dune toolchain):
+Dependencies (plus a recent OCaml/dune toolchain; `mlx_native` additionally
+needs Apple Silicon + MLX 0.32.5+ via Homebrew):
 
 ```sh
 opam install core core_unix eio eio_main cohttp-eio tls-eio ca-certs \
-  yojson alcotest ppx_jane ocamlformat
+  mirage-crypto-rng uri cstruct mtime uucp uunf uuseg uutf yojson \
+  alcotest ppx_jane ocamlformat
 ```
 
 ## Design notes and differences from pi

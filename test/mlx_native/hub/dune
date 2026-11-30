@@ -1,0 +1,8 @@
+(executable
+ (name test_hub)
+ (libraries core hub))
+
+(rule
+ (alias runtest)
+ (action
+  (run ./test_hub.exe)))

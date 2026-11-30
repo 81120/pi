@@ -1,0 +1,5 @@
+(executable
+ (name test_smoke)
+ (libraries core mlx)
+ (preprocess
+  (pps ppx_jane)))

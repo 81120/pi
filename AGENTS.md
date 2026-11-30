@@ -6,7 +6,7 @@ change.
 
 ## Packages
 
-Four dune packages (declared in `dune-project`), one directory each:
+Five dune packages (declared in `dune-project`), one directory each:
 
 ```
 agent_core/   fundamental agent building: Types, Agent (loop + state),
@@ -21,8 +21,12 @@ baymax/       the app: Config (env/.env → provider), Fmt (styling +
               agent events), App (composition root + run loop), and
               tool/ (app-level tools: Web_search); depends on agent_core,
               agent_llm, and agent_tui
+mlx_native/   OCaml native binding to Apple MLX + local Qwen3 models:
+              Mlx (C++ shim + binding), Hub (HF snapshot lookup/download),
+              Tokenizer (BPE), Qwen (transformer + embed/rerank/generate);
+              Apple Silicon only, MLX 0.32.5+ via Homebrew (`MLX_PREFIX`)
 bin/          executables: baymax.ml is only a bootstrap entry calling
-              Baymax.App.run
+              Baymax.App.run; qwen.ml is the mlx_native CLI
 ```
 
 - `agent_core`, `agent_llm`, and `baymax` are wrapped libraries:
@@ -30,14 +34,20 @@ bin/          executables: baymax.ml is only a bootstrap entry calling
   (module `Types` is `Agent_core.Types`).
 - `agent_tui` is `(wrapped false)`: its modules (`Tui`, `Component`, `Utils`, ...)
   are top-level and need no `open`.
+- `mlx_native` ships four unwrapped libraries (`Mlx`, `Hub`, `Tokenizer`,
+  `Qwen`); every module is an `xx.ml`/`xx.mli` pair, and all MLX C++
+  includes stay confined to `mlx_native/mlx/mlx_shim.cpp` — OCaml code
+  only uses the `Mlx` module. Runtime dependencies stay pure OCaml/C++
+  (no Python, no Rust). See `mlx_native/README.md`.
 
 ## Commands
 
 ```sh
 dune build            # compile
-dune runtest          # all Alcotest suites (agent + agent_tui + baymax)
+dune runtest          # all suites (agent + agent_tui + baymax + mlx_native)
 dune fmt              # MUST be clean before finishing; profile = janestreet
 dune exec bin/baymax.exe   # the app (needs a TTY)
+dune exec bin/qwen.exe     # the mlx_native CLI (Apple Silicon + MLX)
 ```
 
 `dune fmt` uses the `janestreet` ocamlformat profile pinned in `.ocamlformat`.
@@ -137,6 +147,10 @@ AgentMessage[] ──transform_context──▶ AgentMessage[]
 
 - Alcotest suites live in `test/` (agent runtime), `test/agent_tui/`, and
   `test/baymax/` (config, formatting, palette).
+- mlx_native regression suites live in `test/mlx_native/` (tokenizer
+  reference, unit, hub, quant, batch, generate, smoke) as plain `runtest`
+  executables; model-dependent tests skip automatically when checkpoints
+  are not cached locally.
 - Agent tests use the `Scripted` provider (deterministic `stream_fn`) —
   never hit the network in tests.
 - TUI tests use `Virtual_terminal` / component `render` against

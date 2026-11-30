@@ -1,0 +1,8 @@
+(executable
+ (name test_batch)
+ (libraries core qwen))
+
+(rule
+ (alias runtest)
+ (action
+  (run ./test_batch.exe)))

@@ -1,0 +1,12 @@
+(library
+ (name mlx)
+ (libraries core)
+ (preprocess
+  (pps ppx_jane))
+ (foreign_stubs
+  (language cxx)
+  (names mlx_shim)
+  (flags
+   (:standard -std=c++20 -O2 -I%{env:MLX_PREFIX=/opt/homebrew}/include)))
+ (c_library_flags
+  (-L%{env:MLX_PREFIX=/opt/homebrew}/lib -lmlx -lc++)))

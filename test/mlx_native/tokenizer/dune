@@ -1,0 +1,14 @@
+(executables
+ (names test_real test_unit)
+ (libraries core yojson tokenizer))
+
+(rule
+ (alias runtest)
+ (deps reference.json)
+ (action
+  (run ./test_real.exe reference.json)))
+
+(rule
+ (alias runtest)
+ (action
+  (run ./test_unit.exe)))

@@ -17,3 +17,9 @@
 (package
  (name baymax)
  (depends ocaml core eio agent_core agent_llm agent_tui))
+
+(package
+ (name mlx_native)
+ (synopsis "OCaml native binding to Apple MLX with Qwen3 embedding/reranker models")
+ (allow_empty)
+ (depends ocaml core yojson uucp uunf uutf))

@@ -1,0 +1,8 @@
+(executable
+ (name test_generate)
+ (libraries core qwen hub))
+
+(rule
+ (alias runtest)
+ (action
+  (run ./test_generate.exe)))
